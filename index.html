@@ -38,10 +38,14 @@
  // keeps the app's last data on this device so it opens instantly (the app inside asks for it / saves it)
  window.addEventListener('message', function (e) {
    var d = e.data;
-   if (!d || !d.rpo || !/\.googleusercontent\.com$/.test(new URL(e.origin).hostname)) return;
+   if (!d || !d.rpo) return;
+   // the Google app frame is sandboxed, so its origin can be "null" — accept it only from frames inside this page
+   var okOrigin = e.origin === 'null' || /\.googleusercontent\.com$/.test(e.origin);
+   var inside = false; try { inside = e.source && e.source.top === window; } catch (x) { inside = false; }
+   if (!okOrigin || !inside) return;
    try {
      if (d.rpo === 'set') localStorage.setItem('rpo_' + d.k, d.v);
-     else if (d.rpo === 'get') e.source.postMessage({ rpo: 'val', id: d.id, v: localStorage.getItem('rpo_' + d.k) }, e.origin);
+     else if (d.rpo === 'get') e.source.postMessage({ rpo: 'val', id: d.id, v: localStorage.getItem('rpo_' + d.k) }, '*');
    } catch (x) { try { if (d.rpo === 'set') { for (var i = localStorage.length - 1; i >= 0; i--) { var k = localStorage.key(i); if (k && k.indexOf('rpo_app_20') === 0) localStorage.removeItem(k); } localStorage.setItem('rpo_' + d.k, d.v); } } catch (y) {} }
  });
  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
