@@ -35,6 +35,15 @@
  f.src = APP_URL;
  // if nothing loads after 15s (sign-in blocked etc.), make the fallback button obvious
  setTimeout(function () { if (sp.className !== 'h') { ob.className = 'show'; sp.querySelector('div').textContent = 'Taking long — tap "Open in browser" below'; } }, 15000);
+ // keeps the app's last data on this device so it opens instantly (the app inside asks for it / saves it)
+ window.addEventListener('message', function (e) {
+   var d = e.data;
+   if (!d || !d.rpo || !/\.googleusercontent\.com$/.test(new URL(e.origin).hostname)) return;
+   try {
+     if (d.rpo === 'set') localStorage.setItem('rpo_' + d.k, d.v);
+     else if (d.rpo === 'get') e.source.postMessage({ rpo: 'val', id: d.id, v: localStorage.getItem('rpo_' + d.k) }, e.origin);
+   } catch (x) { try { if (d.rpo === 'set') { for (var i = localStorage.length - 1; i >= 0; i--) { var k = localStorage.key(i); if (k && k.indexOf('rpo_app_20') === 0) localStorage.removeItem(k); } localStorage.setItem('rpo_' + d.k, d.v); } } catch (y) {} }
+ });
  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
 </script>
 </body>
